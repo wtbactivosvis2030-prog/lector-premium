@@ -9,7 +9,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap">
-<style>:root{color-scheme:light}[hidden]{display:none!important}body{margin:0}</style>
+<style>:root{color-scheme:light}[hidden]{display:none!important}body{margin:0}.plan{list-style:none;padding:0;margin:10px 0 14px}.plan li{display:flex;align-items:center;gap:10px;padding:7px 0;color:var(--muted)}.plan li.now{color:var(--ink);font-weight:700}.plan li i{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:.85rem;background:var(--surface2)}.plan li.now i{background:var(--accent);color:var(--accent-ink)}.plan li.ok i{background:var(--good-soft);color:var(--good)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.numx{letter-spacing:.12em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;min-height:110px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:360px;margin:0 auto}.pad button{min-height:58px;border:2px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font:700 1.35rem var(--ui);touch-action:manipulation}.pad .go{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-size:1.05rem}.pad .go:disabled{opacity:.45}
+.pairs>div{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;padding:11px 0;border-top:1px solid var(--line);font-size:1.1rem}.pairs>div:first-child{border-top:0}.pairs>div>b:first-child{text-align:right}
+</style>
 <style>
 :root{
   --bg:#f5f1e8;--surface:#fffdf8;--surface2:#efe9dc;--ink:#1c2230;--muted:#5d6575;--line:#ddd5c4;
@@ -336,25 +341,30 @@ function sha256(str){const m=[];for(let i=0;i<str.length;i++)m.push(str.charCode
 const codeOk=c=>HASHES.has(sha256('LP2026|'+c.toUpperCase().replace(/[^A-Z0-9]/g,'')).slice(0,16));
 /* ---------- estado ---------- */
 let mem=null;
-const VER='1.5',VDATE='15 dic 2026';
+const VER='1.6',VDATE='26 dic 2026';
 const CHG=[
+{v:'1.6',d:'26 dic 2026',t:'Entrenamiento de hoy y juegos de memoria',L:['Entrenamiento de hoy: un botón y la app te lleva por 3 ejercicios elegidos según lo que más te conviene mejorar.','Dos juegos de memoria: Recordar números y Parejas de palabras. La dificultad se adapta a ti.','La Guía visual ajusta sola el ritmo según cuánto entendiste.','Tu progreso anterior se mantiene igual.']},
 {v:'1.5',d:'15 dic 2026',t:'Recordatorio de respaldo',L:['Si llevas una semana sin guardar tu respaldo, la pantalla de Inicio te lo recuerda.','Un toque copia tu código para guardarlo en tus notas o enviártelo por WhatsApp.']},
 {v:'1.4',d:'15 dic 2026',t:'Versión visible y avisos de actualización',L:['Ahora ves qué versión tienes y qué cambió en cada una (esta sección).','Aviso automático cuando hay una versión nueva, con botón para actualizar.','Punto naranja en la insignia de versión cuando hay novedades por ver.']},
 {v:'1.3',d:'12 dic 2026',t:'Videos, más textos y recordatorio',L:['Sección Videos con los 7 videos de entrenamiento y marca de visto.','10 textos extra (ya son 30) con preguntas de comprensión.','Recordatorio diario para tu calendario.','Sugerencia del siguiente paso al terminar tu test.']},
 {v:'1.2',d:'8 dic 2026',t:'Diseño renovado',L:['Nuevo diseño con imágenes, portada y colores del pack.','Certificado renovado para guardar y compartir.']},
 {v:'1.1',d:'6 dic 2026',t:'Más formas de practicar',L:['Guía visual con ritmo guiado y bloques de palabras.','Tabla de Schulte, reto de 7 días y repaso espaciado de lo que fallas.']},
 {v:'1.0',d:'3 dic 2026',t:'Lanzamiento',L:['Test de velocidad, 20 textos por niveles con preguntas y tu progreso.','Niveles, insignias y meta semanal.']}];
-const newS=()=>({v:3,att:[],fs:1,open:[],ex:[],err:{},name:'',goal:4,r7:null,unlocked:false,vid:[],sv:'',iv:VER,idt:Date.now(),bk:0,bkz:0});
+/* entrenamiento de hoy: ejercicios y motivos */
+const PN={w:['🗓️','Test semanal'],t:['📖','Lectura con preguntas'],g:['👁️','Guía visual'],rev:['🧠','Repaso de errores'],sch:['🔢','Tabla de Schulte'],blq:['⚡','Destello de bloques'],num:['🔟','Recordar números'],par:['🔗','Parejas de palabras']};
+const PF={comp:'Comprensión',vel:'Velocidad',mem:'Memoria',eq:'Equilibrio'};
+const newS=()=>({v:3,att:[],fs:1,open:[],ex:[],err:{},name:'',goal:4,r7:null,unlocked:false,vid:[],sv:'',iv:VER,idt:Date.now(),bk:0,bkz:0,day:null});
 function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&Array.isArray(o.att))return clean(o)}}catch(e){}return mem||newS()}
 const num=x=>typeof x==='number'&&isFinite(x);
 function clean(o){const B=newS();
   B.att=(o.att||[]).filter(a=>a&&['t','x','g','c'].includes(a.k)&&[a.r,a.w,a.s,a.ok,a.n,a.ts].every(num)&&a.s>0&&a.n>0&&a.ok>=0&&a.ok<=a.n).map(a=>{const r={k:a.k,r:a.r,w:a.w,s:a.s,ok:a.ok,n:a.n,ts:a.ts};if(a.wk>=1&&a.wk<=4)r.wk=a.wk;if(num(a.rc)&&a.rc>=0&&a.rc<=100)r.rc=a.rc;if(num(a.g)&&a.g>0)r.g=a.g;return r});
   B.fs=num(o.fs)?Math.min(1.5,Math.max(.85,o.fs)):1;B.open=Array.isArray(o.open)?o.open.filter(x=>x===2||x===3):[];
-  B.ex=(o.ex||[]).filter(e=>e&&['rev','sch','blq'].includes(e.k)&&num(e.v)&&num(e.n)&&num(e.ts)).map(e=>({k:e.k,v:e.v,n:e.n,ts:e.ts}));
+  B.ex=(o.ex||[]).filter(e=>e&&['rev','sch','blq','num','par'].includes(e.k)&&num(e.v)&&num(e.n)&&num(e.ts)).map(e=>({k:e.k,v:e.v,n:e.n,ts:e.ts}));
   B.err={};if(o.err&&typeof o.err==='object')Object.keys(o.err).forEach(k=>{const e=o.err[k];if(/^(x|t\d+):\d$/.test(k)&&e&&num(e.box)&&num(e.due))B.err[k]={box:Math.min(2,Math.max(0,e.box)),due:e.due}});
   B.name=typeof o.name==='string'?o.name.slice(0,40):'';B.goal=num(o.goal)?Math.min(7,Math.max(1,Math.round(o.goal))):4;
   if(o.r7&&typeof o.r7==='object'&&Array.isArray(o.r7.d)&&o.r7.d.length===7)B.r7={book:String(o.r7.book||'').slice(0,60),start:num(o.r7.start)?o.r7.start:Date.now(),d:o.r7.d.map(x=>({k:!!(x&&x.k),p:x&&num(x.p)?Math.max(0,Math.min(9999,Math.round(x.p))):0}))};
-  B.vid=Array.isArray(o.vid)?o.vid.filter(x=>typeof x==='string'&&/^[a-z0-9]{2,12}$/.test(x)).slice(0,20):[];B.unlocked=!!o.unlocked;B.sv=typeof o.sv==='string'?o.sv.slice(0,10):'';B.iv=typeof o.iv==='string'?o.iv.slice(0,10):VER;B.idt=num(o.idt)?o.idt:Date.now();B.bk=num(o.bk)&&o.bk>0?o.bk:0;B.bkz=num(o.bkz)&&o.bkz>0?o.bkz:0;return B}
+  B.vid=Array.isArray(o.vid)?o.vid.filter(x=>typeof x==='string'&&/^[a-z0-9]{2,12}$/.test(x)).slice(0,20):[];B.unlocked=!!o.unlocked;B.sv=typeof o.sv==='string'?o.sv.slice(0,10):'';B.iv=typeof o.iv==='string'?o.iv.slice(0,10):VER;B.idt=num(o.idt)?o.idt:Date.now();B.bk=num(o.bk)&&o.bk>0?o.bk:0;B.bkz=num(o.bkz)&&o.bkz>0?o.bkz:0;
+  const dy=o.day;if(dy&&typeof dy==='object'&&typeof dy.k==='string'&&num(dy.ts)&&Array.isArray(dy.it)&&dy.it.length===3&&dy.it.every(x=>Object.prototype.hasOwnProperty.call(PN,x)))B.day={k:dy.k.slice(0,12),ts:dy.ts,it:dy.it.slice(),f:PF[dy.f]?dy.f:'eq'};return B}
 let S=load();
 function save(){mem=S;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const $=s=>document.querySelector(s);
@@ -386,7 +396,6 @@ function weekly(){const ws=S.att.filter(a=>a.wk);const used=new Set(ws.map(a=>a.
   return {n,done:n>4,days,due:n<=4&&!!last&&days>=7,wait:last&&days<7?Math.ceil(7-days):0}}
 function weekText(){const used=new Set(S.att.filter(a=>a.wk).map(a=>a.r)),d=doneNums(),rl=recLevel();
   return D.T.find(t=>t.nivel===rl&&!d.has(t.num)&&!used.has(t.num))||D.T.find(t=>!d.has(t.num)&&!used.has(t.num))||D.T.find(t=>!used.has(t.num))}
-const todayCount=()=>{const k=dayKey(Date.now());return S.att.filter(a=>dayKey(a.ts)===k).length+S.ex.filter(e=>dayKey(e.ts)===k).length};
 function nextText(){const d=doneNums(),rl=recLevel();let t=D.T.find(t=>t.nivel===rl&&!d.has(t.num))||D.T.find(t=>unlocked(t.nivel)&&!d.has(t.num))||D.T.find(t=>!d.has(t.num));
   if(!t){let w=null,wc=2;D.T.forEach(x=>{const c=Math.max(...textsAtt(x.num).map(a=>a.ok/a.n));if(c<wc){wc=c;w=x}});t=w||D.T[0]}return t}
 function advice(ppm,comp){
@@ -415,6 +424,8 @@ const BADGES=[
  {id:'guia',ic:'👁️',n:'Guía visual',d:'Lee a 250 PPM guiados con 75 % de comprensión',f:()=>S.att.some(a=>a.k==='g'&&a.g>=250&&M(a).comp>=HI)},
  {id:'sch',ic:'🔢',n:'Ojo rápido',d:'Tabla de Schulte 5×5 en menos de 40 s',f:()=>{const b=bestSch(5);return b!==null&&b<40}},
  {id:'blq',ic:'⚡',n:'Bloques de 5',d:'Acierta un destello de 5 palabras o más',f:()=>S.ex.some(e=>e.k==='blq'&&e.n>=5)},
+ {id:'num',ic:'🔟',n:'Memoria de 7',d:'Recuerda un número de 7 cifras',f:()=>bestN('num')>=7},
+ {id:'par',ic:'🔗',n:'Parejas perfectas',d:'Acierta 6 parejas de palabras sin fallar',f:()=>S.ex.some(e=>e.k==='par'&&e.n>=6&&e.v===e.n)},
  {id:'rev',ic:'🧠',n:'Memoria activa',d:'Completa un repaso de errores',f:()=>S.ex.some(e=>e.k==='rev')},
  {id:'r7',ic:'📖',n:'Reto de 7 días',d:'Marca los 7 días del reto',f:()=>!!(S.r7&&S.r7.d.every(x=>x.k))},
  {id:'goal',ic:'🏅',n:'Meta semanal',d:'Cumple tu meta de días en una semana',f:()=>weekInfo().n>=S.goal},
@@ -442,11 +453,47 @@ function vLock(){app.innerHTML=`<h1 style="margin-bottom:6px">🔒 Contenido del
 
 /* ---------- vistas ---------- */
 function lvlBars(){return [1,2,3].map(l=>{const s=lvlStats(l);return `<div style="margin-bottom:12px"><div class="row" style="justify-content:space-between;align-items:baseline"><b>${LV[l].ic} ${LV[l].n}</b><span class="small muted">${unlocked(l)?`${s.pass} de ${NEED[l]} aprobados · ${s.done}/${s.total} leídos`:'🔒 Bloqueado'}${passed(l)?' · <span class="chip ok">Superado</span>':recLevel()===l?' · <span class="chip acc">Tu nivel</span>':''}</span></div><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${NEED[l]}" aria-valuenow="${Math.min(s.pass,NEED[l])}"><i style="width:${Math.min(s.pass,NEED[l])/NEED[l]*100}%"></i></div></div>`}).join('')}
+const avg=l=>l.reduce((a,b)=>a+b,0)/l.length;
+/* qué conviene mejorar: comprensión primero, luego memoria y velocidad */
+function focus(){
+  const q=S.att.filter(a=>a.k!=='c').slice(-5),own=S.att.filter(a=>a.k==='x'||a.k==='t').slice(-5),rc=S.att.filter(a=>num(a.rc)).slice(-5);
+  const comp=q.length?avg(q.map(a=>M(a).comp)):100,ppm=own.length?avg(own.map(a=>M(a).ppm)):200,rec=rc.length>=2?avg(rc.map(a=>a.rc)):100,goal=LV[recLevel()].goal;
+  if(comp<HI)return {f:'comp',x:`En tus últimas lecturas entendiste ${Math.round(comp)} % en promedio. Primero entender, después acelerar.`};
+  if(rec<60)return {f:'mem',x:`Recordaste ${Math.round(rec)} % de las ideas clave en tus últimas lecturas. Hoy reforzamos la memoria.`};
+  if(ppm<goal)return {f:'vel',x:`Entiendes bien y lees a ${Math.round(ppm)} PPM. Hoy buscamos acercarte a ${goal} PPM sin perder comprensión.`};
+  return {f:'eq',x:'Vas bien en velocidad y comprensión. Hoy toca un poco de todo.'}}
+function makeDay(){
+  const {f}=focus(),n=activeDays().size,rd=weekly().due?'w':null,last=S.ex.filter(e=>e.k==='num'||e.k==='par').pop(),m1=last&&last.k==='num'?'par':'num',m2=m1==='num'?'par':'num',mem=dueErr().length?'rev':m1;
+  const it={comp:['par',rd||'t',mem==='par'?'num':mem],mem:[m1,rd||'t',dueErr().length?'rev':m2],vel:['blq',rd||'g',mem],eq:[n%2?'sch':'blq',rd||(n%2?'g':'t'),mem]}[f];
+  S.day={k:dayKey(Date.now()),ts:Date.now(),it,f};save()}
+/* un ejercicio cuenta como hecho si hay un resultado guardado después de crear el plan */
+function planState(){
+  if(locked()||!tests().length)return null;
+  if(!S.day||S.day.k!==dayKey(Date.now()))makeDay();
+  const t0=S.day.ts,A=S.att.filter(a=>a.ts>=t0),X=S.ex.filter(e=>e.ts>=t0);
+  const ok=k=>k==='w'?A.some(a=>a.wk):k==='t'?A.some(a=>a.k==='t'&&!a.wk):k==='g'?A.some(a=>a.k==='g'):k==='rev'?X.some(e=>e.k==='rev'&&e.n>0)||!dueErr().length:X.some(e=>e.k===k);
+  const it=S.day.it.map(k=>({k,ok:ok(k)}));return {it,done:it.filter(x=>x.ok).length,next:it.find(x=>!x.ok)||null,f:S.day.f}}
+function startDay(){
+  const p=planState();if(!p||!p.next){if(ses)stopSes();render();return}
+  if(ses)stopSes();const k=p.next.k;
+  if(k==='w'){const t=weekText(),w=weekly();if(t&&!w.done)return startSes('t',D.T.indexOf(t),w.n);return startSes('t',D.T.indexOf(nextText()))}
+  if(k==='t'||k==='g')return startSes(k,D.T.indexOf(nextText()));
+  if(k==='sch'){const b=bestSch(4);return startSch(b!==null&&b<25?5:4)}
+  if(k==='blq')return startBlq();if(k==='num')return startNum();if(k==='par')return startPar();
+  startSes('rev',0)}
+/* aviso al terminar un ejercicio del plan */
+function planBar(kind){
+  const p=planState();if(!p||!p.it.some(x=>x.k===kind||(x.k==='w'&&kind==='t')))return '';
+  if(!p.next)return `<div class="callout good"><b>🎉 Entrenamiento de hoy completo</b>Hiciste los 3 ejercicios. Llevas ${streak()} día${streak()===1?'':'s'} de racha. Vuelve mañana.<div class="row" style="margin-top:10px"><button class="btn sm" data-go="inicio">Volver al inicio</button></div></div>`;
+  return `<div class="callout acc"><b>Entrenamiento de hoy · ${p.done} de 3</b>Sigue: ${PN[p.next.k][0]} ${PN[p.next.k][1]}<div class="row" style="margin-top:10px"><button class="btn" data-act="start-day">Siguiente ejercicio</button></div></div>`}
+const soft=(kind,h)=>planBar(kind)?h.replace(/class="btn"/g,'class="btn sec"'):h;
 function planCard(){
-  const w=weekly(),c=todayCount(),goal=2,pct=Math.min(c,goal)/goal*100;
-  return `<div class="card"><div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="margin:0">Plan de hoy · 10 minutos</h2><span class="chip ${c>=goal?'ok':'acc'}">${Math.min(c,goal)} de ${goal}</span></div>
-  <p class="small muted" style="margin:6px 0 10px">Dos ejercicios al día bastan. La constancia pesa más que la duración.</p><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(c,goal)}"><i style="width:${pct}%"></i></div>
-  <p class="small" style="margin:10px 0 0">${c>=goal?'✅ Meta de hoy cumplida. Vuelve mañana para mantener tu racha.':'Te faltan '+(goal-c)+' ejercicio'+(goal-c>1?'s':'')+' para cumplir la meta de hoy.'}${w.done?'':w.due?' <b>Hoy toca tu test semanal.</b>':w.wait?` Tu próximo test semanal es en ${w.wait} día${w.wait>1?'s':''}.`:''}</p></div>`}
+  const p=planState(),w=weekly(),fx=focus();
+  return `<span class="chip ${p.next?'acc':'ok'}">${p.next?'Entrenamiento de hoy · '+PF[p.f]:'✅ Completado'}</span><h2 style="margin:8px 0 4px">${p.next?'3 ejercicios, unos 10 minutos':'¡Entrenamiento de hoy listo!'}</h2>
+  <p class="muted small">${p.next?(p.done?'Vas muy bien. Continúa donde te quedaste.':p.f===fx.f?fx.x:'Un entrenamiento corto, armado para ti.'):'Vuelve mañana para mantener tu racha. Si quieres más, sigue con los textos.'}</p>
+  <ul class="plan">${p.it.map((x,i)=>`<li class="${x.ok?'ok':x===p.next?'now':''}"><i aria-hidden="true">${x.ok?'✓':i+1}</i><span>${PN[x.k][0]} ${PN[x.k][1]}${x.ok?'<span class="vh"> (hecho)</span>':''}</span></li>`).join('')}</ul>
+  <div class="row">${p.next?`<button class="btn" data-act="start-day">${p.done?'Continuar':'Empezar'}</button>`:''}<button class="btn sec" data-go="${p.next?'practica':'textos'}">${p.next?'Elegir yo':'Ver textos'}</button></div>
+  ${!w.done&&w.wait?`<p class="small muted" style="margin:10px 0 0">Tu próximo test semanal es en ${w.wait} día${w.wait>1?'s':''}.</p>`:''}`}
 function weekCard(){const w=weekInfo();return `<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Meta de la semana</h2><div class="row" style="flex-wrap:nowrap;align-items:center"><button class="btn sec sm" data-act="goal-" aria-label="Menos días">−</button><b>${S.goal} días</b><button class="btn sec sm" data-act="goal+" aria-label="Más días">+</button></div></div>
   <div class="wk" aria-label="Días entrenados esta semana">${w.days.map((d,i)=>`<i class="${d.on?'on':''}"${d.today?' style="outline:2px solid var(--accent)"':''}>${DAYS[i]}</i>`).join('')}</div>
   <p class="small muted" style="margin:0">${w.n>=S.goal?'🏅 ¡Meta cumplida esta semana!':`Llevas ${w.n} de ${S.goal} días. ${S.goal-w.n} más para tu meta.`}</p></div>`}
@@ -482,10 +529,9 @@ function vInicio(){
   const best=n?Math.max(...S.att.map(a=>M(a).eff)):0;
   const tip=TIPS[Math.floor(Date.now()/864e5)%TIPS.length];
   const cta=!hasTest?`<span class="chip acc">Paso 1</span><h2 style="margin:8px 0 4px">Mide tu punto de partida</h2><p class="muted">Un texto de ${D.TEST.words} palabras y 5 preguntas, unos 5 minutos. Con eso sabremos tu PPM real y en qué nivel empezar.</p><div class="row"><button class="btn" data-act="start-x">Hacer el test ahora</button><button class="btn sec" data-go="textos">Ir directo a los textos</button></div>`
-   :w.due?`<span class="chip warn">Test semanal ${w.n} de 4</span><h2 style="margin:8px 0 4px">Toca medir tu avance</h2><p class="muted">Ya pasó una semana desde tu última medición. Usa un texto nuevo y compara tu PPM efectiva.</p><div class="row"><button class="btn" data-act="start-w">Hacer test semanal</button><button class="btn sec" data-act="start-t" data-i="${D.T.indexOf(t)}">Seguir con textos</button></div>`
-   :`<p class="muted small" style="margin-bottom:4px">Tu siguiente ejercicio · ${LV[t.nivel].ic} ${LV[t.nivel].n}</p><h2 style="margin-bottom:4px">Texto ${t.num} · ${esc(t.titulo)}</h2><p class="muted small">${t.words} palabras · ${t.qs.length} preguntas</p><div class="row"><button class="btn" data-act="start-t" data-i="${D.T.indexOf(t)}">Entrenar ahora</button><button class="btn sec" data-go="practica">Ejercicios</button></div>`;
+   :planCard();
   app.innerHTML=`<section class="hero" style="${HS}"><h1>Lee más rápido.<br>Entiende más.</h1><p>Entrena por niveles con los 20 textos del Bono 7, practica las técnicas y mide tu avance con el test del Bono 5.</p></section>
-  <div class="card withimg"><img src="${IMG.man}" alt="" width="260" height="260"><div>${cta}</div></div>${reviewCard()}${backupCard()}${hasTest?planCard():''}${weekCard()}${remindCard()}
+  <div class="card withimg"><img src="${IMG.man}" alt="" width="260" height="260"><div>${cta}</div></div>${reviewCard()}${backupCard()}${weekCard()}${remindCard()}
   <div class="grid3" style="margin-bottom:14px">
     <div class="tile"><div class="v">${streak()}</div><div class="l">días de racha</div></div>
     <div class="tile"><div class="v">${n}</div><div class="l">lecturas hechas</div></div>
@@ -565,10 +611,12 @@ function vVideos(){
 function vPractica(){
   const due=dueErr().length,b=[4,5,6].map(s=>({s,b:bestSch(s)}));
   app.innerHTML=`<div class="phead"><h1>Práctica</h1><span class="logochip"><img src="${IMG.veloz}" alt="Lector Veloz Pro" width="90" height="60"><img src="${IMG.logo}" alt="Lector Exprés" width="96" height="46"></span></div><p class="muted">Ejercicios cortos para entrenar las técnicas de Lector Veloz Pro y Lector Exprés. Con 5 minutos al día alcanza.</p>
-  <div class="card"><div class="ex"><span class="ic" aria-hidden="true">👁️</span><div><h3>Guía visual (ritmo guiado)</h3><p class="small muted">El texto se resalta a la velocidad que elijas. Tus ojos siguen el ritmo y vas subiendo de a poco. Después respondes las preguntas.</p><button class="btn sm" data-act="start-g">Empezar</button></div></div></div>
+  <div class="card"><div class="ex"><span class="ic" aria-hidden="true">👁️</span><div><h3>Guía visual (ritmo guiado)</h3><p class="small muted">El texto se resalta y tus ojos siguen el ritmo. Después respondes las preguntas y la app ajusta sola la velocidad. Tu ritmo actual: ${guidedPace()} PPM.</p><button class="btn sm" data-act="start-g">Empezar</button></div></div></div>
   <div class="card"><div class="ex"><span class="ic" aria-hidden="true">⚡</span><div><h3>Destello de bloques</h3><p class="small muted">Aparece un grupo de palabras un instante. Reconócelo entre tres opciones. Cada acierto amplía el bloque y acorta el tiempo.</p><button class="btn sm" data-act="start-blq">Empezar</button></div></div></div>
   <div class="card"><div class="ex"><span class="ic" aria-hidden="true">🔢</span><div><h3>Tabla de Schulte</h3><p class="small muted">Toca los números en orden sin mover los ojos del centro. Entrena la visión periférica y la atención.</p>
    <div class="seg" role="group" aria-label="Tamaño">${b.map(x=>`<button data-act="start-sch" data-s="${x.s}" aria-pressed="false">${x.s}×${x.s}${x.b!==null?' · '+x.b.toFixed(1)+' s':''}</button>`).join('')}</div></div></div></div>
+  <div class="card"><div class="ex"><span class="ic" aria-hidden="true">🔟</span><div><h3>Recordar números <span class="chip ok">Nuevo</span></h3><p class="small muted">Mira un número, recuérdalo y escríbelo. Cada acierto suma una cifra.${bestN('num')?' Tu mejor marca: '+bestN('num')+' cifras.':''}</p><button class="btn sm" data-act="start-num">Empezar</button></div></div></div>
+  <div class="card"><div class="ex"><span class="ic" aria-hidden="true">🔗</span><div><h3>Parejas de palabras <span class="chip ok">Nuevo</span></h3><p class="small muted">Une palabras con una imagen mental y recuerda cada pareja. Entrena la memoria por asociación.</p><button class="btn sm" data-act="start-par">Empezar</button></div></div></div>
   <div class="card"><div class="ex"><span class="ic" aria-hidden="true">🧠</span><div><h3>Repaso de errores</h3><p class="small muted">Las preguntas que fallaste vuelven a los 1, 3 y 7 días, como el repaso espaciado del Bono 5.</p>${due?`<button class="btn sm" data-act="start-rev">Repasar ${due} pregunta${due>1?'s':''}</button>`:'<span class="chip">Nada por repasar hoy</span>'}</div></div></div>
   <div class="card"><div class="ex"><span class="ic" aria-hidden="true">📝</span><div><h3>Mi propio texto</h3><p class="small muted">Pega un artículo o apuntes tuyos y mide tu velocidad. Al final te calificas cuánto entendiste.</p><button class="btn sm" data-act="start-c">Pegar un texto</button></div></div></div>
   ${r7Card()}`}
@@ -659,13 +707,13 @@ function vProgreso(){
   const first=eff[0]||0,bestE=eff.length?Math.max(...eff):0,gain=first?Math.round((bestE-first)/first*100):0;
   const rcs=A.filter(a=>num(a.rc)),rcAvg=rcs.length?Math.round(rcs.reduce((s,a)=>s+a.rc,0)/rcs.length):null;
   const scs=[4,5,6].map(s=>({s,b:bestSch(s)})).filter(x=>x.b!==null);
-  const bl=S.ex.filter(e=>e.k==='blq'),rv=S.ex.filter(e=>e.k==='rev');
+  const bl=S.ex.filter(e=>e.k==='blq'),rv=S.ex.filter(e=>e.k==='rev'),bn=bestN('num'),pr=S.ex.filter(e=>e.k==='par');
   app.innerHTML=`<h1 style="margin-bottom:12px">Tu progreso</h1>
   <div class="grid3" style="margin-bottom:10px"><div class="tile"><div class="v">${bestE}</div><div class="l">mejor PPM efectiva</div></div><div class="tile"><div class="v">${avgC}%</div><div class="l">comprensión media</div></div><div class="tile"><div class="v">${gain>0?'+':''}${gain}%</div><div class="l">vs. tu primer resultado</div></div></div>
   <div class="grid3" style="margin-bottom:14px"><div class="tile"><div class="v">${A.length}</div><div class="l">lecturas</div></div><div class="tile"><div class="v">${streak()}</div><div class="l">días de racha</div></div><div class="tile"><div class="v">${mins}</div><div class="l">minutos leyendo</div></div></div>
   ${trend()}<div class="card"><h2>Evolución</h2>${chart()}</div>
   <div class="card"><h2>Tus niveles</h2>${lvlBars()}</div>
-  ${(scs.length||bl.length||rv.length||rcAvg!==null)?`<div class="card"><h2>Ejercicios de práctica</h2><div class="grid3">${scs.map(x=>`<div class="tile"><div class="v">${x.b.toFixed(1)}s</div><div class="l">Schulte ${x.s}×${x.s} (mejor)</div></div>`).join('')}${bl.length?`<div class="tile"><div class="v">${Math.max(...bl.map(e=>e.n))}</div><div class="l">palabras por bloque (máx.)</div></div>`:''}${rv.length?`<div class="tile"><div class="v">${rv.reduce((s,e)=>s+e.v,0)}/${rv.reduce((s,e)=>s+e.n,0)}</div><div class="l">aciertos en repasos</div></div>`:''}${rcAvg!==null?`<div class="tile"><div class="v">${rcAvg}%</div><div class="l">recuerdo libre (media)</div></div>`:''}</div></div>`:''}
+  ${(scs.length||bl.length||rv.length||bn||pr.length||rcAvg!==null)?`<div class="card"><h2>Ejercicios de práctica</h2><div class="grid3">${scs.map(x=>`<div class="tile"><div class="v">${x.b.toFixed(1)}s</div><div class="l">Schulte ${x.s}×${x.s} (mejor)</div></div>`).join('')}${bl.length?`<div class="tile"><div class="v">${Math.max(...bl.map(e=>e.n))}</div><div class="l">palabras por bloque (máx.)</div></div>`:''}${rv.length?`<div class="tile"><div class="v">${rv.reduce((s,e)=>s+e.v,0)}/${rv.reduce((s,e)=>s+e.n,0)}</div><div class="l">aciertos en repasos</div></div>`:''}${bn?`<div class="tile"><div class="v">${bn}</div><div class="l">cifras recordadas (máx.)</div></div>`:''}${pr.length?`<div class="tile"><div class="v">${pr.reduce((s,e)=>s+e.v,0)}/${pr.reduce((s,e)=>s+e.n,0)}</div><div class="l">parejas recordadas</div></div>`:''}${rcAvg!==null?`<div class="tile"><div class="v">${rcAvg}%</div><div class="l">recuerdo libre (media)</div></div>`:''}</div></div>`:''}
   <div class="card"><h2>Programa de 4 semanas</h2>${programTable()}</div>
   ${certCard()}${buyMore('Tu entrenamiento va bien; ahora cuida el hábito.')}
   <div class="card"><h2>Insignias <span class="small muted" style="font-family:var(--ui);font-weight:500">${bs.size} de ${BADGES.length}</span></h2><div class="badges">${BADGES.map(b=>`<div class="badge${bs.has(b.id)?'':' off'}"><span class="ic" aria-hidden="true">${b.ic}</span><b>${b.n}</b><span>${b.d}</span></div>`).join('')}</div></div>
@@ -686,18 +734,24 @@ const item=()=>ses.kind==='x'?D.TEST:ses.kind==='c'?ses.cu:D.T[ses.i];
 function startSes(kind,i,wk,extra){ses=Object.assign({kind,i:i||0,wk:wk||0,phase:'intro',ans:[],qi:0},extra||{});render()}
 function stopSes(){clearInterval(tick);tick=null;if(ses){clearTimeout(ses.to)}ses=null}
 function headOf(it){const k=ses.kind;return k==='x'?'TEST DE VELOCIDAD':k==='g'?'GUÍA VISUAL · TEXTO '+it.num:k==='c'?'MI PROPIO TEXTO':`${LV[it.nivel].ic} ${LV[it.nivel].n.toUpperCase()} · TEXTO ${it.num}${ses.wk?' · TEST SEMANAL '+ses.wk:''}`}
+/* ritmo que se ajusta solo: <70 % baja, 90 % o más sube, entre medio se mantiene */
+const clampP=p=>Math.min(600,Math.max(100,Math.round(p/10)*10));
+const nextPace=(ppm,comp)=>clampP(comp>=90?ppm+Math.max(10,ppm*.08):comp<70?ppm-Math.max(20,ppm*.1):ppm);
+function guidedPace(){const g=S.att.filter(a=>a.k==='g'&&num(a.g)).pop();return g?nextPace(g.g,M(g).comp):Math.max(120,clampP(lastPpm()))}
+function paceWhy(){const g=S.att.filter(a=>a.k==='g'&&num(a.g)).pop();if(!g)return 'ajustado a tu último ritmo de lectura';const c=M(g).comp,n=nextPace(g.g,c);return n>g.g?`subió desde ${g.g}: entendiste ${c} %`:n<g.g?`bajó desde ${g.g}: entendiste ${c} %`:`se mantiene: entendiste ${c} %`}
 function lastPpm(){const l=S.att.filter(a=>a.k!=='c');return l.length?M(l[l.length-1]).ppm:200}
 function renderSes(){
   const k=ses.kind;
-  if(k==='rev')return renderRev();if(k==='sch')return renderSch();if(k==='blq')return renderBlq();
+  if(k==='rev')return renderRev();if(k==='sch')return renderSch();if(k==='blq')return renderBlq();if(k==='num')return renderNum();if(k==='par')return renderPar();
   const it=item();
   if(ses.phase==='intro'){
     if(k==='g'){
-      const ppm=ses.ppm||Math.min(600,Math.max(120,Math.round(lastPpm()/10)*10)),ch=ses.ch||2;ses.ppm=ppm;ses.ch=ch;
+      const ppm=ses.ppm||guidedPace(),ch=ses.ch||2;ses.ppm=ppm;ses.ch=ch;
       app.innerHTML=`<div class="sbar"><button class="btn ghost sm" data-act="exit">← Salir</button></div>
       <div class="card"><span class="chip acc">GUÍA VISUAL</span><h1 style="margin:10px 0 6px">Lectura a ritmo guiado</h1><p class="muted">El resaltado avanza solo. Sigue el resaltado con los ojos, sin retroceder, y luego responde las preguntas.</p>
       <label class="small muted" for="gsel">Texto</label><select id="gsel">${D.T.map((t,i)=>`<option value="${i}"${i===ses.i?' selected':''}>${t.num}. ${esc(t.titulo)} · ${LV[t.nivel].n} · ${t.words} palabras</option>`).join('')}</select>
-      <p style="margin:14px 0 4px"><b id="gp">${ppm} PPM</b> <span class="small muted">· sugerido: un poco más que tu último ritmo</span></p><input type="range" id="gppm" min="100" max="600" step="10" value="${ppm}" aria-label="Palabras por minuto">
+      <p style="margin:14px 0 4px"><b id="gp">${ppm} PPM</b> <span class="small muted">· ${paceWhy()}</span></p><input type="range" id="gppm" min="100" max="600" step="10" value="${ppm}" aria-label="Palabras por minuto">
+      <p class="small muted" style="margin:4px 0 0">La app lo ajusta sola según cuánto entiendas. Si quieres, muévelo tú.</p>
       <p class="small muted" style="margin:14px 0 0">Palabras por bloque (ampliar el campo visual)</p><div class="seg" role="group">${[1,2,3,4].map(n=>`<button data-act="gch" data-n="${n}" aria-pressed="${n===ch}">${n}</button>`).join('')}</div>
       <p class="small muted">Empieza con 1 o 2 palabras. Cuando te sientas cómodo, pasa a 3 o 4.</p>
       <button class="btn block" data-act="begin">Empezar</button></div>`;return}
@@ -754,9 +808,10 @@ function renderResult(){
   const demoCta=locked()?`<div class="callout acc"><b>¿Quieres entrenar y subir tu PPM?</b>El pack incluye 20 textos por niveles, ejercicios guiados, repaso y progreso.<div class="row" style="margin-top:10px">${buyBtn()}</div></div>`:'';
   const ideas=D.IDEAS[isX?0:(it.num||-1)]||[];
   const rcBlock=num(ses.rcv)&&!isC?`<p class="small muted" style="margin:6px 0 0">Recuerdo libre: ${Math.round(ses.rcv/100*ideas.length)} de ${ideas.length} ideas clave.</p>`:'';
-  const gHint=k==='g'?(m.comp>=HI?`<div class="callout good"><b>Buen ritmo guiado</b>Comprendiste ${m.comp} % a ${ses.ppm} PPM. Prueba ${Math.min(600,ses.ppm+20)} PPM la próxima vez.</div>`:`<div class="callout warn"><b>Ritmo exigente</b>A ${ses.ppm} PPM comprendiste ${m.comp} %. Baja a ${Math.max(100,ses.ppm-20)} PPM y vuelve a intentarlo.</div>`):'';
+  const np=k==='g'?nextPace(ses.ppm,m.comp):0;
+  const gHint=k==='g'?`<div class="callout ${np<ses.ppm?'warn':'good'}"><b>${np>ses.ppm?'Tu ritmo sube a '+np+' PPM':np<ses.ppm?'Tu ritmo baja a '+np+' PPM':'Tu ritmo se mantiene en '+np+' PPM'}</b>Entendiste ${m.comp} % a ${ses.ppm} PPM. ${np>ses.ppm?'La próxima vez irás un poco más rápido.':np<ses.ppm?'Vamos más lento para que entiendas mejor.':'Cuando pases de 90 %, subirá.'}</div>`:'';
   const next=isX?'<button class="btn" data-go="textos">Empezar a entrenar</button><button class="btn sec" data-act="start-x">Repetir el test</button>'
-    :k==='g'?`<button class="btn" data-act="start-g" data-i="${ses.i}" data-ppm="${Math.min(600,ses.ppm+(m.comp>=HI?20:-20))}">Otra vez (${Math.min(600,Math.max(100,ses.ppm+(m.comp>=HI?20:-20)))} PPM)</button><button class="btn sec" data-go="practica">Más ejercicios</button>`
+    :k==='g'?`<button class="btn" data-act="start-g" data-i="${ses.i}" data-ppm="${np}">Otra vez (${np} PPM)</button><button class="btn sec" data-go="practica">Más ejercicios</button>`
     :isC?'<button class="btn" data-act="start-c">Otro texto</button><button class="btn sec" data-go="practica">Más ejercicios</button>'
     :`<button class="btn" data-act="start-t" data-i="${D.T.indexOf(nextText())}">Siguiente texto</button><button class="btn sec" data-act="start-t" data-i="${ses.i}">Repetir este</button>`;
   const review=isC?'':`<div class="card"><h2>Revisa tus respuestas</h2>${it.qs.map((q,i)=>`<div class="${i?'rev':''}"><div class="qq">${i+1}. ${esc(q.q)} ${q.inf?'<span class="chip acc">Inferencia</span>':''}</div>${ses.ord[i].map((j,p)=>`<div class="opt static ${j===q.c?'right':(j===ses.ans[i]?'wrong':'')}"><span class="k">${'abcd'[p]}</span><span>${esc(q.o[j])}${j===q.c?' ✓':''}${j===ses.ans[i]&&j!==q.c?' (tu respuesta)':''}</span></div>`).join('')}</div>`).join('')}
@@ -773,14 +828,14 @@ function renderResult(){
   ${ses.pl?`<div class="callout acc"><b>Tu nivel inicial: ${LV[ses.pl].ic} ${LV[ses.pl].n}</b>Según tu test, empieza por ese nivel. Los anteriores quedan abiertos si quieres repasarlos.</div>`:''}
   <div class="callout ${ad.tone}"><b>${esc(ad.t)}</b>${esc(ad.x)}</div>
   ${ses.newB&&ses.newB.length?`<div class="card flat"><b>¡Insignia desbloqueada!</b><div class="row" style="margin-top:8px">${ses.newB.map(b=>`<span class="chip ok">${b.ic} ${b.n}</span>`).join('')}</div></div>`:''}
-  <div class="row" style="margin-bottom:14px">${next}${locked()?'':'<button class="btn ghost" data-go="progreso">Ver mi progreso</button>'}</div>${review}`;
+  ${isC?'':planBar(k)}<div class="row" style="margin-bottom:14px">${isC?next:soft(k,next)}${locked()?'':'<button class="btn ghost" data-go="progreso">Ver mi progreso</button>'}</div>${review}`;
   requestAnimationFrame(()=>requestAnimationFrame(()=>{const r=$('#rg');if(r)r.style.strokeDashoffset=C*(1-m.comp/100)}))}
 /* repaso espaciado */
 const STEPS=[1,3,7];
 function renderRev(){
   if(ses.phase==='intro'){const list=shuffle(dueErr()).slice(0,8);if(!list.length){app.innerHTML=`<div class="sbar"><button class="btn ghost sm" data-act="exit">← Salir</button></div><div class="card"><p class="empty">No hay preguntas para repasar ahora.</p></div>`;return}
     ses.list=list.map(key=>{const [t,qi]=key.split(':'),isX=t==='x',tx=isX?D.TEST:D.T.find(x=>x.num===+t.slice(1));return {key,tx,qi:+qi,ord:shuffle(tx.qs[+qi].o.map((_,i)=>i)),isX}});ses.ri=0;ses.rok=0;ses.phase='q'}
-  if(ses.phase==='done'){app.innerHTML=`<div class="sbar"><button class="btn ghost sm" data-act="exit">← Salir</button></div><div class="card"><h2>Repaso terminado</h2><div class="grid3"><div class="tile"><div class="v">${ses.rok}/${ses.list.length}</div><div class="l">aciertos</div></div></div><p class="muted small" style="margin-top:12px">${ses.rok===ses.list.length?'¡Todo recordado! Esas preguntas volverán más adelante para fijarlas.':'Las que fallaste volverán mañana. Recordar con esfuerzo es lo que fortalece la memoria.'}</p><div class="row">${dueErr().length?'<button class="btn" data-act="start-rev">Seguir repasando</button>':''}<button class="btn sec" data-go="practica">Más ejercicios</button></div></div>`;return}
+  if(ses.phase==='done'){app.innerHTML=`<div class="sbar"><button class="btn ghost sm" data-act="exit">← Salir</button></div><div class="card"><h2>Repaso terminado</h2><div class="grid3"><div class="tile"><div class="v">${ses.rok}/${ses.list.length}</div><div class="l">aciertos</div></div></div><p class="muted small" style="margin-top:12px">${ses.rok===ses.list.length?'¡Todo recordado! Esas preguntas volverán más adelante para fijarlas.':'Las que fallaste volverán mañana. Recordar con esfuerzo es lo que fortalece la memoria.'}</p>${planBar('rev')}<div class="row">${dueErr().length?soft('rev','<button class="btn" data-act="start-rev">Seguir repasando</button>'):''}<button class="btn sec" data-go="practica">Más ejercicios</button></div></div>`;return}
   const it=ses.list[ses.ri],q=it.tx.qs[it.qi],sel=ses.rsel,fb=sel!=null;
   app.innerHTML=`<div class="sbar"><button class="btn ghost sm" data-act="exit">← Salir</button><div class="grow small muted" style="text-align:right">${ses.ri+1} de ${ses.list.length}</div></div>
   <div class="dots" aria-hidden="true">${ses.list.map((_,i)=>`<i class="${i<=ses.ri?'on':''}"></i>`).join('')}</div>
@@ -794,7 +849,7 @@ function revPick(j){const it=ses.list[ses.ri],q=it.tx.qs[it.qi];ses.rsel=j;const
 function renderSch(){
   const sc=ses.sc;
   if(ses.phase==='intro'){app.innerHTML=`<div class="sbar"><button class="btn ghost sm" data-act="exit">← Salir</button></div><div class="card"><span class="chip acc">TABLA DE SCHULTE ${sc.size}×${sc.size}</span><h2 style="margin:8px 0">Toca del 1 al ${sc.size*sc.size} en orden</h2><p class="muted">Mantén la vista en el centro de la tabla y encuentra cada número con la visión periférica. Es más difícil de lo que parece.</p><button class="btn block" data-act="begin">Empezar</button></div>`;return}
-  if(ses.phase==='done'){const best=bestSch(sc.size);app.innerHTML=`<div class="sbar"><button class="btn ghost sm" data-act="exit">← Salir</button></div><div class="card"><h2>${sc.time.toFixed(1)} segundos</h2><p class="muted">${sc.rec?'🏅 ¡Nuevo récord personal!':'Tu mejor marca en '+sc.size+'×'+sc.size+': '+(best!==null?best.toFixed(1)+' s':'—')}. Errores: ${sc.errors}.</p>${sc.newB&&sc.newB.length?`<div class="row" style="margin-bottom:12px">${sc.newB.map(b=>`<span class="chip ok">${b.ic} ${b.n}</span>`).join('')}</div>`:''}<div class="row"><button class="btn" data-act="start-sch" data-s="${sc.size}">Otra vez</button><button class="btn sec" data-go="practica">Más ejercicios</button></div></div>`;return}
+  if(ses.phase==='done'){const best=bestSch(sc.size);app.innerHTML=`<div class="sbar"><button class="btn ghost sm" data-act="exit">← Salir</button></div><div class="card"><h2>${sc.time.toFixed(1)} segundos</h2><p class="muted">${sc.rec?'🏅 ¡Nuevo récord personal!':'Tu mejor marca en '+sc.size+'×'+sc.size+': '+(best!==null?best.toFixed(1)+' s':'—')}. Errores: ${sc.errors}.</p>${sc.newB&&sc.newB.length?`<div class="row" style="margin-bottom:12px">${sc.newB.map(b=>`<span class="chip ok">${b.ic} ${b.n}</span>`).join('')}</div>`:''}${planBar('sch')}<div class="row">${soft('sch',`<button class="btn" data-act="start-sch" data-s="${sc.size}">Otra vez</button>`)}<button class="btn sec" data-go="practica">Más ejercicios</button></div></div>`;return}
   app.innerHTML=`<div class="sbar"><div class="timer" id="tm">0.0</div><div class="grow small muted">Siguiente: <b>${sc.next}</b></div><button class="btn ghost sm" data-act="exit">Salir</button></div>
   <div class="sch" style="grid-template-columns:repeat(${sc.size},1fr)" role="group" aria-label="Tabla de números">${sc.nums.map(n=>`<button data-act="stap" data-n="${n}" class="${n<sc.next?'ok':sc.bad===n?'bad':''}" aria-label="${n}">${n}</button>`).join('')}</div>`}
 function schTap(n){const sc=ses.sc;if(n===sc.next){sc.next++;sc.bad=null;if(sc.next>sc.size*sc.size){clearInterval(tick);sc.time=(performance.now()-sc.t0)/1000;const prevBest=bestSch(sc.size);sc.rec=prevBest===null||sc.time<prevBest;const before=badgeSet();S.ex.push({k:'sch',v:Math.round(sc.time*10)/10,n:sc.size,ts:Date.now()});save();sc.newB=BADGES.filter(b=>!before.has(b.id)&&b.f());ses.phase='done';render();return}}
@@ -812,13 +867,62 @@ function blqNext(){const b=ses.b;if(b.round>=TOTAL_R){const acc=Math.round(b.hit
   b.cur=makeRound(b.n);b.sel=null;ses.phase='show';render();clearTimeout(ses.to);ses.to=setTimeout(()=>{if(ses&&ses.kind==='blq'){ses.phase='pick';render()}},b.ms)}
 function renderBlq(){const b=ses.b;
   if(ses.phase==='intro'){app.innerHTML=`<div class="sbar"><button class="btn ghost sm" data-act="exit">← Salir</button></div><div class="card"><span class="chip acc">DESTELLO DE BLOQUES</span><h2 style="margin:8px 0">Reconoce el bloque</h2><p class="muted">Mira el punto central. Aparecerá un grupo de palabras por un instante. Luego elige cuál viste. Empiezas con 3 palabras y el reto crece si aciertas. ${TOTAL_R} rondas.</p><button class="btn block" data-act="begin">Empezar</button></div>`;return}
-  if(ses.phase==='done'){app.innerHTML=`<div class="sbar"><button class="btn ghost sm" data-act="exit">← Salir</button></div><div class="card"><h2>${b.hits} de ${TOTAL_R} aciertos</h2><p class="muted">Bloque más largo reconocido: <b>${b.maxHit} palabras</b>. Tiempo mínimo alcanzado: ${Math.round(b.minMs)} ms.</p>${b.newB&&b.newB.length?`<div class="row" style="margin-bottom:12px">${b.newB.map(x=>`<span class="chip ok">${x.ic} ${x.n}</span>`).join('')}</div>`:''}<div class="row"><button class="btn" data-act="start-blq">Otra vez</button><button class="btn sec" data-go="practica">Más ejercicios</button></div></div>`;return}
+  if(ses.phase==='done'){app.innerHTML=`<div class="sbar"><button class="btn ghost sm" data-act="exit">← Salir</button></div><div class="card"><h2>${b.hits} de ${TOTAL_R} aciertos</h2><p class="muted">Bloque más largo reconocido: <b>${b.maxHit} palabras</b>. Tiempo mínimo alcanzado: ${Math.round(b.minMs)} ms.</p>${b.newB&&b.newB.length?`<div class="row" style="margin-bottom:12px">${b.newB.map(x=>`<span class="chip ok">${x.ic} ${x.n}</span>`).join('')}</div>`:''}${planBar('blq')}<div class="row">${soft('blq','<button class="btn" data-act="start-blq">Otra vez</button>')}<button class="btn sec" data-go="practica">Más ejercicios</button></div></div>`;return}
   const head=`<div class="sbar"><button class="btn ghost sm" data-act="exit">← Salir</button><div class="grow small muted" style="text-align:right">Ronda ${b.round+1} de ${TOTAL_R} · ${b.n} palabras</div></div><div class="dots" aria-hidden="true">${Array.from({length:TOTAL_R},(_,i)=>`<i class="${i<=b.round?'on':''}"></i>`).join('')}</div>`;
   if(ses.phase==='show'){app.innerHTML=head+`<div class="blq" aria-live="off">${esc(b.cur.phrase)}</div><p class="small muted" style="text-align:center">Mira el centro…</p>`;return}
   app.innerHTML=head+`<div class="blq"><span class="cross" aria-hidden="true"></span></div><p class="small muted">¿Qué bloque viste?</p>${b.cur.opts.map(o=>`<button class="opt ${b.sel!=null?(o===b.cur.phrase?'right':o===b.sel?'wrong':''):''}" ${b.sel!=null?'disabled':''} aria-pressed="false" data-act="bpick" data-o="${esc(o)}"><span>${esc(o)}</span></button>`).join('')}`}
 function blqPick(o){const b=ses.b;if(b.sel!=null)return;b.sel=o;const ok=o===b.cur.phrase;
   if(ok){b.hits++;b.maxHit=Math.max(b.maxHit,b.n);b.streak++;if(b.streak>=2){b.n=Math.min(7,b.n+1);b.streak=0}b.ms=Math.max(250,b.ms*.88)}else{b.streak=0;b.ms=Math.min(1200,b.ms*1.2);b.n=Math.max(3,b.n-(b.n>3&&Math.random()<.5?1:0))}
   b.minMs=Math.min(b.minMs,b.ms);b.round++;renderBlq();clearTimeout(ses.to);ses.to=setTimeout(()=>{if(ses&&ses.kind==='blq')blqNext()},900)}
+
+/* ---------- juegos de memoria ---------- */
+const startSch=n=>startSes('sch',0,0,{sc:{size:n,nums:shuffle(Array.from({length:n*n},(_,i)=>i+1)),next:1,errors:0,bad:null}});
+const startBlq=()=>startSes('blq',0,0,{b:{round:0,n:3,ms:900,hits:0,maxHit:0,streak:0,minMs:900,cur:null,sel:null}});
+const lastEx=k=>S.ex.filter(e=>e.k===k).pop();
+const bestN=k=>S.ex.filter(e=>e.k===k).reduce((m,e)=>Math.max(m,e.n),0);
+const exitBar=t=>`<div class="sbar"><button class="btn ghost sm" data-act="exit">← Salir</button><div class="grow small muted" style="text-align:right">${t||''}</div></div>`;
+const dotsOf=(i,n)=>`<div class="dots" aria-hidden="true">${Array.from({length:n},(_,j)=>`<i class="${j<=i?'on':''}"></i>`).join('')}</div>`;
+const newBs=l=>l&&l.length?`<div class="row" style="margin-bottom:12px">${l.map(b=>`<span class="chip ok">${b.ic} ${b.n}</span>`).join('')}</div>`:'';
+function saveEx(k,v,n){const before=badgeSet();S.ex.push({k,v,n,ts:Date.now()});save();return BADGES.filter(b=>!before.has(b.id)&&b.f())}
+/* Recordar números: +1 cifra si aciertas, -1 si fallas */
+const NUM_R=8;
+function startNum(){const l=lastEx('num');startSes('num',0,0,{g:{round:0,n:l&&l.n?Math.min(9,Math.max(3,l.n-1)):4,hits:0,max:0,cur:'',inp:'',fb:null}})}
+function numNext(){const g=ses.g;if(g.round>=NUM_R){g.prev=bestN('num');g.newB=saveEx('num',g.hits,g.max);ses.phase='done';render();return}
+  let d='';while(d.length<g.n){const x=String(rnd(10));if(x!==d.slice(-1)&&!(d===''&&x==='0'))d+=x}
+  g.cur=d;g.inp='';g.fb=null;ses.phase='show';render();clearTimeout(ses.to);ses.to=setTimeout(()=>{if(ses&&ses.kind==='num'){ses.phase='type';render()}},600+g.n*550)}
+function numKey(k){const g=ses&&ses.g;if(!g||ses.phase!=='type'||g.fb)return;
+  if(k==='del')g.inp=g.inp.slice(0,-1);else if(k==='ok'){if(!g.inp)return;const ok=g.inp===g.cur;g.fb={ok};if(ok){g.hits++;g.max=Math.max(g.max,g.n)}g.last=g.n;g.n=Math.min(12,Math.max(3,g.n+(ok?1:-1)));g.round++}
+  else if(g.inp.length<g.cur.length)g.inp+=k;
+  const y=window.scrollY;renderNum();window.scrollTo(0,y)}
+function renderNum(){const g=ses.g;
+  if(ses.phase==='intro'){const b=bestN('num');app.innerHTML=exitBar()+`<div class="card"><span class="chip acc">MEMORIA · RECORDAR NÚMEROS</span><h2 style="margin:8px 0">Mira, recuerda y escribe</h2><p class="muted">Verás un número por unos segundos. Cuando desaparezca, escríbelo. Si aciertas, el siguiente tiene una cifra más. ${NUM_R} rondas, unos 2 minutos.</p><div class="callout"><b>Truco</b>Agrupa las cifras: 4829 es más fácil como 48 · 29.</div>${b?`<p class="small muted">Tu mejor marca: ${b} cifras.</p>`:''}<button class="btn block" data-act="begin">Empezar</button></div>`;return}
+  if(ses.phase==='done'){app.innerHTML=exitBar()+`<div class="card"><h2>${g.max?g.max+' cifras':'Buen intento'}</h2><p class="muted">${g.max>g.prev&&g.prev?'🏅 ¡Nuevo récord personal! ':''}Acertaste ${g.hits} de ${NUM_R}. ${g.max?'Ese es el número más largo que recordaste hoy.':'Prueba agrupando las cifras de dos en dos.'}</p>${newBs(g.newB)}${planBar('num')}<div class="row">${soft('num','<button class="btn" data-act="start-num">Otra vez</button>')}<button class="btn sec" data-go="practica">Más ejercicios</button></div></div>`;return}
+  const rd=Math.min(NUM_R-1,g.fb?g.round-1:g.round),head=exitBar(`Ronda ${rd+1} de ${NUM_R} · ${g.cur.length} cifras`)+dotsOf(rd,NUM_R);
+  if(ses.phase==='show'){app.innerHTML=head+`<div class="blq numx">${g.cur}</div><p class="small muted" style="text-align:center">Memorízalo…</p>`;return}
+  app.innerHTML=head+`<div class="blq numx" aria-live="polite">${g.inp||'<span class="muted">¿?</span>'}</div>
+  ${g.fb?`<div class="callout ${g.fb.ok?'good':'bad'}"><b>${g.fb.ok?'¡Correcto!':'Era '+g.cur}</b>${g.round>=NUM_R?'Terminaste las rondas.':g.n>g.last?`Ahora con ${g.n} cifras.`:`Seguimos con ${g.n} cifras.`}</div><button class="btn block" data-act="num-next">${g.round>=NUM_R?'Ver resultado':'Siguiente'}</button>`
+  :`<div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-act="nkey" data-k="${n}">${n}</button>`).join('')}<button data-act="nkey" data-k="del" aria-label="Borrar">⌫</button><button data-act="nkey" data-k="0">0</button><button class="go" data-act="nkey" data-k="ok" ${g.inp?'':'disabled'}>Listo</button></div>`}`}
+/* Parejas de palabras: asociación */
+const PW='tren luna zapato queso puente guitarra nube martillo pez libro volcán taza bicicleta espejo limón castillo reloj caballo paraguas pan robot isla vela sombrero árbol llave tigre avión almohada cuchara montaña botella perro escalera sopa faro camisa tambor helado ventana mono carta río cebolla corona barco lápiz fuego silla abeja maleta piano nieve tortuga moneda jardín globo lana semáforo pirata mesa cactus dragón pelota campana huevo tijera lago oso mapa miel lámpara cohete gallina bufanda muro plátano elefante escoba anillo'.split(' ');
+function startPar(){const l=lastEx('par'),n=!l?4:Math.min(8,Math.max(4,l.n+(l.v===l.n?1:l.v/l.n<.6?-1:0))),w=shuffle(PW);
+  const ps=Array.from({length:n},(_,i)=>[w[2*i],w[2*i+1]]);
+  startSes('par',0,0,{p:{n,ps,ord:shuffle(ps.map((_,i)=>i)),i:0,hits:0,sel:null}})}
+function parOpts(){const p=ses.p,ok=p.ps[p.ord[p.i]][1];p.opts=shuffle([ok,...shuffle(p.ps.map(x=>x[1]).filter(x=>x!==ok)).slice(0,3)]);p.sel=null}
+function parQuiz(){clearInterval(tick);tick=null;ses.phase='quiz';parOpts();render()}
+function parStudy(){ses.phase='study';ses.p.end=performance.now()+ses.p.n*5000;render();clearInterval(tick);
+  tick=setInterval(()=>{if(!ses||ses.kind!=='par')return;const s=Math.ceil((ses.p.end-performance.now())/1000),e=$('#tm');if(s<=0)parQuiz();else if(e)e.textContent=s+' s'},200)}
+function parPick(o){const p=ses.p;if(p.sel!=null)return;p.sel=o;if(o===p.ps[p.ord[p.i]][1])p.hits++;const y=window.scrollY;renderPar();window.scrollTo(0,y)}
+function parNext(){const p=ses.p;if(p.i>=p.n-1){p.newB=saveEx('par',p.hits,p.n);ses.phase='done'}else{p.i++;parOpts()}render()}
+function renderPar(){const p=ses.p,cap=x=>x[0].toUpperCase()+x.slice(1);
+  if(ses.phase==='intro'){app.innerHTML=exitBar()+`<div class="card"><span class="chip acc">MEMORIA · PAREJAS DE PALABRAS</span><h2 style="margin:8px 0">Une ${p.n} parejas en tu mente</h2><p class="muted">Verás ${p.n} parejas durante ${p.n*5} segundos. Luego te mostraremos una palabra y elegirás su pareja.</p><div class="callout"><b>Truco</b>Imagina una escena exagerada con las dos. Para «tren y almohada»: un tren que duerme sobre una almohada gigante.</div><button class="btn block" data-act="begin">Empezar</button></div>`;return}
+  if(ses.phase==='study'){app.innerHTML=`<div class="sbar"><div class="timer" id="tm">${p.n*5} s</div><div class="grow small muted">Imagina una escena por pareja</div><button class="btn ghost sm" data-act="exit">Salir</button></div><div class="card"><div class="pairs">${p.ps.map(([a,b])=>`<div><b>${cap(a)}</b><span aria-hidden="true">🔗</span><b>${cap(b)}</b></div>`).join('')}</div></div><button class="btn block" data-act="par-ready">Ya las memoricé</button>`;return}
+  if(ses.phase==='done'){const all=p.hits===p.n,low=p.hits/p.n<.6;app.innerHTML=exitBar()+`<div class="card"><h2>${p.hits} de ${p.n} parejas</h2><p class="muted">${all?(p.n<8?`¡Todas! La próxima vez serán ${p.n+1} parejas.`:'¡Todas! Ya estás en el nivel más alto.'):low&&p.n>4?`La próxima vez serán ${p.n-1} parejas. Prueba con escenas más raras: se recuerdan mejor.`:'Repite con el mismo nivel y crea escenas más raras: se recuerdan mejor.'}</p>${newBs(p.newB)}${planBar('par')}<div class="row">${soft('par','<button class="btn" data-act="start-par">Otra vez</button>')}<button class="btn sec" data-go="practica">Más ejercicios</button></div></div>`;return}
+  const [a,ok]=p.ps[p.ord[p.i]],fb=p.sel!=null;
+  app.innerHTML=exitBar(`${p.i+1} de ${p.n}`)+dotsOf(p.i,p.n)+`<p class="small muted">¿Cuál era la pareja de…?</p><div class="blq" style="min-height:96px">${cap(a)}</div>
+  ${p.opts.map((o,i)=>`<button class="opt ${fb?(o===ok?'right':o===p.sel?'wrong':''):''}" ${fb?'disabled':''} data-act="ppick" data-o="${o}"><span class="k">${'abcd'[i]}</span><span>${cap(o)}${fb&&o===ok?' ✓':''}</span></button>`).join('')}
+  ${fb?`<button class="btn block" data-act="par-next">${p.i===p.n-1?'Ver resultado':'Siguiente'}</button>`:''}`}
+document.addEventListener('keydown',e=>{if(!ses||ses.kind!=='num'||ses.phase!=='type'||ses.g.fb)return;
+  if(/^[0-9]$/.test(e.key))numKey(e.key);else if(e.key==='Backspace')numKey('del');else if(e.key==='Enter')numKey('ok');else return;e.preventDefault()});
 
 /* ---------- eventos ---------- */
 function canUse(kind){return !locked()||kind==='x'}
@@ -842,8 +946,16 @@ document.addEventListener('click',e=>{
   else if(a==='start-g'){const i=b.dataset.i!==undefined?+b.dataset.i:D.T.indexOf(nextText());startSes('g',i,0,b.dataset.ppm?{ppm:+b.dataset.ppm}:{})}
   else if(a==='start-c'){startSes('c',0)}
   else if(a==='start-rev'){startSes('rev',0)}
-  else if(a==='start-sch'){const s=+b.dataset.s;startSes('sch',0,0,{sc:{size:s,nums:shuffle(Array.from({length:s*s},(_,i)=>i+1)),next:1,errors:0,bad:null}})}
-  else if(a==='start-blq'){startSes('blq',0,0,{b:{round:0,n:3,ms:900,hits:0,maxHit:0,streak:0,minMs:900,cur:null,sel:null}})}
+  else if(a==='start-sch'){startSch(+b.dataset.s)}
+  else if(a==='start-blq'){startBlq()}
+  else if(a==='start-day'){startDay()}
+  else if(a==='start-num'){startNum()}
+  else if(a==='start-par'){startPar()}
+  else if(a==='nkey'){numKey(b.dataset.k)}
+  else if(a==='num-next'){numNext()}
+  else if(a==='par-ready'){parQuiz()}
+  else if(a==='ppick'){parPick(b.dataset.o)}
+  else if(a==='par-next'){parNext()}
   else if(a==='open'){const l=+b.dataset.l;S.open=Array.from(new Set([...(S.open||[]),l]));save();render()}
   else if(a==='exit'){stopSes();render()}
   else if(a==='gch'){ses.ch=+b.dataset.n;document.querySelectorAll('[data-act=gch]').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.n===ses.ch)))}
@@ -852,6 +964,8 @@ document.addEventListener('click',e=>{
     else if(ses.kind==='c'){const txt=($('#ctext').value||'').trim().replace(/\s+/g,' '),w=txt?txt.split(' ').length:0;if(w<60){toast('Pega al menos 60 palabras');return}ses.cu={titulo:'Mi texto',texto:txt,words:w,qs:[]};ses.phase='read';ses.t0=performance.now();render()}
     else if(ses.kind==='sch'){ses.phase='play';ses.sc.t0=performance.now();renderSch();tickSch()}
     else if(ses.kind==='blq'){blqNext()}
+    else if(ses.kind==='num'){numNext()}
+    else if(ses.kind==='par'){parStudy()}
     else{ses.phase='read';ses.t0=performance.now();render()}}
   else if(a==='gpause'){if(ses.gpa===null){ses.gpa=performance.now();b.textContent='Seguir'}else{ses.gpaused+=performance.now()-ses.gpa;ses.gpa=null;b.textContent='Pausa'}}
   else if(a==='done'){ses.secs=Math.max(.5,(performance.now()-ses.t0)/1000);clearInterval(tick);if(ses.kind==='c'){ses.phase='rate'}else{ses.ord=item().qs.map(q=>shuffle(q.o.map((_,i)=>i)));ses.phase='quiz'}render()}
