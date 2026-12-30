@@ -64,6 +64,16 @@ nav{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;background:var(--su
 nav a{display:block;text-align:center;text-decoration:none;color:var(--muted);font-weight:600;font-size:.8rem;padding:9px 1px;border-radius:9px;min-height:40px;white-space:nowrap}
 nav a[aria-current="page"]{background:var(--surface);color:var(--accent);box-shadow:var(--shadow)}
 .vbox iframe{width:100%;aspect-ratio:9/16;max-height:78vh;border:0;border-radius:12px;background:#000;display:block}
+.vp video{width:100%;aspect-ratio:9/16;max-height:calc(100vh - 190px);max-height:calc(100dvh - 190px);background:#000;border-radius:12px;display:block;object-fit:contain}
+.vp .vseek{width:100%;height:30px;margin:8px 0 0;accent-color:var(--accent);display:block;cursor:pointer}
+.vp .vt{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.vp .vc{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
+.vp .vc button{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font:600 .92rem var(--ui);padding:0;cursor:pointer;touch-action:manipulation;display:grid;place-items:center}
+.vp .vc button.pp{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.vp .vc svg{width:22px;height:22px;fill:currentColor}
+.dv{position:relative;width:100%;aspect-ratio:9/16;overflow:hidden;border-radius:12px;background:#000}
+.vbox .dv iframe{position:absolute;left:0;top:0;width:200%;height:200%;max-height:none;aspect-ratio:auto;border-radius:0;transform:scale(.5);transform-origin:0 0}
+@media (max-width:899px){body.vidon .top{position:static}}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow);margin-bottom:14px}
 .card.flat{box-shadow:none}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:13px 20px;font-weight:600;min-height:48px;background:var(--accent);color:var(--accent-ink);text-align:center;text-decoration:none}
@@ -410,8 +420,8 @@ function sha256(str){const m=[];for(let i=0;i<str.length;i++)m.push(str.charCode
 const codeOk=c=>HASHES.has(sha256('LP2026|'+c.toUpperCase().replace(/[^A-Z0-9]/g,'')).slice(0,16));
 /* ---------- estado ---------- */
 let mem=null;
-const VER='1.9',VDATE='27 dic 2026';
-const CHG=[
+const VER='2.0',VDATE='30 dic 2026';
+const CHG=[ {v:'2.0',d:'30 dic 2026',t:'Videos más cómodos en el celular',L:['Nuevo reproductor: la barra y los botones van debajo del video, ya no lo tapan.','Mientras ves un video, el menú de arriba se aparta para dejarte más espacio.','Puedes cambiar la velocidad y verlo en pantalla completa.','Los 3 videos principales ahora se ven más nítidos (1080p) y Entrenamiento visual está completo.','Tu progreso y tus libros se conservan.']},
 {v:'1.9',d:'27 dic 2026',t:'Nombres más claros',L:['Los videos, los textos y el test ahora se llaman igual que en tu guía de uso.','Tu progreso y tus libros se conservan.']},
 {v:'1.8',d:'26 dic 2026',t:'Mi biblioteca',L:['Nueva sección Libros: lee Lector Veloz Pro y Lector Exprés dentro de la app.','La app recuerda la página en que te quedaste, también en los libros que agregues tú.','Meta de páginas al día, fecha estimada para terminar y recordatorio programable.','Tus páginas leídas suman a tu racha.']},
 {v:'1.7',d:'26 dic 2026',t:'Diseño para computadora',L:['En pantallas grandes hay un menú lateral y el contenido aprovecha todo el ancho.','Tarjetas, videos y progreso se muestran en columnas, con menos desplazamiento.','En el celular todo sigue igual.']},
@@ -526,7 +536,27 @@ const nvi=p=>'<svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentCol
 const NAVI={libros:nvi('<path d="M4 4h4v16H4zM9 4h4v16H9zM14.5 5l3.800-1 3.700 15.500-3.800 1z"/>'),inicio:nvi('<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>'),textos:nvi('<path d="M12 6c-2-1.600-5-2-9-2v14c4 0 7 .4 9 2 2-1.600 5-2 9-2V4c-4 0-7 .4-9 2zM12 6v14"/>'),test:nvi('<circle cx="12" cy="13" r="8"/><path d="M12 13V9M9 2h6"/>'),practica:nvi('<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>'),videos:nvi('<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/>'),progreso:nvi('<path d="M4 20V11M10 20V4M16 20v-6M21 20H3"/>')};
 const VIEWS=['inicio','textos','test','practica','videos','libros','progreso','novedades'];
 let cur='inicio',ses=null,tick=null,confirmReset=false,confirmR7=false;
-function route(){const h=location.hash.slice(1);cur=VIEWS.includes(h)?h:'inicio';if(ses)stopSes();render()}
+function driveVid(v,bx){bx.innerHTML='<div class="dv"><iframe src="https://drive.google.com/file/d/'+v.f+'/preview" title="'+esc(v.t)+'" allow="autoplay; fullscreen" allowfullscreen></iframe></div>'}
+const PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>',PAUSE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>',FULL='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg>';
+function playVid(v,bx){
+  document.querySelectorAll('.vp video').forEach(x=>x.pause());document.body.classList.add('vidon');
+  const show=()=>requestAnimationFrame(()=>bx.scrollIntoView({block:'start',behavior:'smooth'}));bx.style.scrollMarginTop='12px';
+  if(!v.s){driveVid(v,bx);show();return}
+  bx.innerHTML='<div class="vp"><video playsinline preload="metadata" src="'+v.s+'" aria-label="'+esc(v.t)+'"></video><input class="vseek" type="range" min="0" max="1000" value="0" aria-label="Avance del video"><div class="vt"><span class="t0">0:00</span><span class="t1">0:00</span></div><div class="vc"><button type="button" data-v="b" aria-label="Retroceder 10 segundos">−10</button><button type="button" class="pp" data-v="p" aria-label="Reproducir o pausar">'+PLAY+'</button><button type="button" data-v="f" aria-label="Avanzar 10 segundos">+10</button><button type="button" data-v="r" aria-label="Velocidad">1x</button><button type="button" data-v="z" aria-label="Pantalla completa">'+FULL+'</button></div></div>';
+  const d=bx.querySelector('video'),k=bx.querySelector('.vseek'),q=s=>bx.querySelector(s);let drag=false;const RT=[1,1.25,1.5,.75];
+  const tog=()=>{if(d.paused){document.querySelectorAll('.vp video').forEach(x=>{if(x!==d)x.pause()});const p=d.play();if(p)p.catch(()=>{})}else d.pause()};
+  d.onerror=()=>{d.onpause=d.onplay=d.ontimeupdate=d.onloadedmetadata=null;driveVid(v,bx)};d.onclick=tog;
+  d.onloadedmetadata=()=>{q('.t1').textContent=fmtS(d.duration)};
+  d.ontimeupdate=()=>{q('.t0').textContent=fmtS(d.currentTime);if(!drag&&d.duration)k.value=d.currentTime/d.duration*1000};
+  d.onplay=()=>{q('.pp').innerHTML=PAUSE;document.body.classList.add('vidon')};d.onpause=()=>{q('.pp').innerHTML=PLAY};
+  d.onended=()=>{if(!vidDone(v.id)){S.vid=S.vid||[];S.vid.push(v.id);save();toast('Video terminado: quedó marcado como visto ✓')}};
+  k.oninput=()=>{drag=true;if(d.duration)d.currentTime=k.value/1000*d.duration};k.onchange=()=>{drag=false};
+  q('.vc').onclick=e=>{const x=e.target.closest('button');if(!x)return;e.stopPropagation();const c=x.dataset.v;
+    if(c==='p')tog();else if(c==='b')d.currentTime=Math.max(0,d.currentTime-10);else if(c==='f')d.currentTime=Math.min(d.duration||0,d.currentTime+10);
+    else if(c==='r'){d.playbackRate=RT[(RT.indexOf(d.playbackRate)+1)%RT.length];x.textContent=d.playbackRate+'x'}
+    else if(c==='z'){if(d.requestFullscreen)d.requestFullscreen().catch(()=>{});else if(d.webkitEnterFullscreen)d.webkitEnterFullscreen()}};
+  tog();show()}
+function route(){document.body.classList.remove('vidon');const h=location.hash.slice(1);cur=VIEWS.includes(h)?h:'inicio';if(ses)stopSes();render()}
 window.addEventListener('hashchange',route);
 function render(){
   const inSes=!!ses;$('#top').hidden=inSes;document.body.classList.toggle('ses',inSes);document.body.dataset.view=cur;
@@ -680,22 +710,22 @@ function r7Card(){
 
 /* ---------- videos ---------- */
 const VIDS=[
- {id:'b8',g:'m',t:'Comprensión lectora con una historia',d:'Mira la historia sin pausar y responde las preguntas al final, sin volver atrás.',f:'1EWpHSGFKn3oFGWxmplrENg01zClQBxfQ'},
- {id:'b9',g:'m',t:'Entrenamiento visual',d:'Sigue el ritmo con los ojos hasta donde puedas hacerlo cómodo.',f:'1RXn923GN_6bI6uk4N0LPiE5Xf2zapaBk'},
- {id:'b10',g:'m',t:'Desafío experto de lectura',d:'Un reto de nivel avanzado para cuando ya dominas lo básico.',f:'1jflm5eujyTUJx9EPiguxshV5YIqEZ8uW'},
- {id:'e1',g:'e',t:'Extra 1 · Visión periférica y Schulte',d:'Amplía tu campo visual para captar más palabras de una mirada.',f:'1DvjWQTiLypnmB4T2v3kLZUeqOuh24G6x'},
- {id:'e2',g:'e',t:'Extra 2 · Memoria por asociación',d:'Une ideas con imágenes para recordar mejor lo que lees.',f:'1htOLBOFinkjYz2LfoZwrYwyLt6Zc4Wpg'},
- {id:'e3',g:'e',t:'Extra 3 · Ojos rápidos',d:'Entrena el movimiento de tus ojos al leer.',f:'1pPXsMTtIWOI_zFGBoKN4-Kyth4tyBFuo'},
- {id:'e4',g:'e',t:'Extra 4 · Memoria de trabajo',d:'Mejora cuánto puedes retener mientras lees.',f:'1Lybkj1uSxvZs50yR6f7zLPtac0KzZftw'}];
+ {id:'b8',s:'video-1-historia.mp4',g:'m',t:'Comprensión lectora con una historia',d:'Mira la historia sin pausar y responde las preguntas al final, sin volver atrás.',f:'1EWpHSGFKn3oFGWxmplrENg01zClQBxfQ'},
+ {id:'b9',s:'video-2-entrenamiento-visual.mp4',g:'m',t:'Entrenamiento visual',d:'Sigue el ritmo con los ojos hasta donde puedas hacerlo cómodo.',f:'1RXn923GN_6bI6uk4N0LPiE5Xf2zapaBk'},
+ {id:'b10',s:'video-3-desafio-experto.mp4',g:'m',t:'Desafío experto de lectura',d:'Un reto de nivel avanzado para cuando ya dominas lo básico.',f:'1jflm5eujyTUJx9EPiguxshV5YIqEZ8uW'},
+ {id:'e1',s:'video-extra-1.mp4',g:'e',t:'Extra 1 · Visión periférica y Schulte',d:'Amplía tu campo visual para captar más palabras de una mirada.',f:'1DvjWQTiLypnmB4T2v3kLZUeqOuh24G6x'},
+ {id:'e2',s:'video-extra-2.mp4',g:'e',t:'Extra 2 · Memoria por asociación',d:'Une ideas con imágenes para recordar mejor lo que lees.',f:'1htOLBOFinkjYz2LfoZwrYwyLt6Zc4Wpg'},
+ {id:'e3',s:'video-extra-3.mp4',g:'e',t:'Extra 3 · Ojos rápidos',d:'Entrena el movimiento de tus ojos al leer.',f:'1pPXsMTtIWOI_zFGBoKN4-Kyth4tyBFuo'},
+ {id:'e4',s:'video-extra-4.mp4',g:'e',t:'Extra 4 · Memoria de trabajo',d:'Mejora cuánto puedes retener mientras lees.',f:'1Lybkj1uSxvZs50yR6f7zLPtac0KzZftw'}];
 const vidDone=id=>(S.vid||[]).includes(id);
-function vidCard(v){const on=vidDone(v.id);return `<div class="card vcard"><div class="row" style="justify-content:space-between;align-items:center;flex-wrap:nowrap"><h3 style="margin:0">${esc(v.t)}</h3>${on?'<span class="chip ok">✓ Visto</span>':''}</div><p class="small muted" style="margin:6px 0 12px">${esc(v.d)}</p><div class="vbox" id="vb-${v.id}"><button class="btn block" data-act="vidplay" data-id="${v.id}">▶ Ver video</button></div><div class="row" style="margin-top:10px"><button class="btn sec sm" data-act="vidchk" data-id="${v.id}">${on?'Marcar como no visto':'Marcar como visto'}</button><a class="btn ghost sm" href="https://drive.google.com/file/d/${v.f}/view" target="_blank" rel="noopener">Abrir en Drive</a></div></div>`}
+function vidCard(v){const on=vidDone(v.id);return `<div class="card vcard"><div class="row" style="justify-content:space-between;align-items:center;flex-wrap:nowrap"><h3 style="margin:0">${esc(v.t)}</h3>${on?'<span class="chip ok">✓ Visto</span>':''}</div><p class="small muted" style="margin:6px 0 12px">${esc(v.d)}</p><div class="vbox" id="vb-${v.id}"><button class="btn block" data-act="vidplay" data-id="${v.id}">▶ Ver video</button></div><div class="row" style="margin-top:10px"><button class="btn sec sm" data-act="vidchk" data-id="${v.id}">${on?'Marcar como no visto':'Marcar como visto'}</button><a class="btn ghost sm" href="${v.s}" target="_blank" rel="noopener">Abrir aparte</a></div></div>`}
 function vVideos(){
   const n=VIDS.filter(v=>vidDone(v.id)).length,m=VIDS.filter(v=>v.g==='m'),e=VIDS.filter(v=>v.g==='e');
   app.innerHTML=`<h1 style="margin-bottom:6px">Videos de entrenamiento</h1><p class="muted">Los 7 videos del pack en un solo lugar. Míralos en orden y marca cada uno cuando lo termines.</p>
   <div class="card"><div class="row" style="justify-content:space-between;align-items:baseline"><b>Tu avance</b><span class="chip ${n===VIDS.length?'ok':'acc'}">${n} de ${VIDS.length}</span></div><div class="bar" style="margin-top:8px"><i style="width:${n/VIDS.length*100}%"></i></div></div>
   <h2 style="margin:18px 0 8px">Comprensión y desafío</h2><div class="g3">${m.map(vidCard).join('')}</div>
   <h2 style="margin:18px 0 8px">Entrenamiento extra</h2><div class="g4">${e.map(vidCard).join('')}</div>
-  <div class="callout"><b>Consejo</b>Si el video no carga, toca "Abrir en Drive". Con buena señal y el celular en vertical se ve mejor.</div>
+  <div class="callout"><b>Consejo</b>Si el video no carga, toca "Abrir aparte". Con el botón de pantalla completa se ve más grande.</div>
   <div class="card"><span class="chip acc">Siguiente paso</span><h2 style="margin:8px 0 4px">Hackea tu Procrastinación</h2><p class="muted small">Leer más rápido sirve si logras sentarte a estudiar. Pregunta por este material complementario (S/3).</p><a class="btn sec" href="${waLink('Hola, quiero Hackea tu Procrastinación (S/3)')}" target="_blank" rel="noopener">Preguntar por WhatsApp</a></div>`}
 function vPractica(){
   const due=dueErr().length,b=[4,5,6].map(s=>({s,b:bestSch(s)}));
@@ -1214,7 +1244,7 @@ document.addEventListener('click',e=>{
   else if(a==='r7no'){confirmR7=false;render()}
   else if(a==='unlock'){const c=($('#code')||{}).value||'';if(codeOk(c)){S.unlocked=true;save();toast('¡Acceso activado!');cur='inicio';location.hash='inicio';render()}else toast('Código no válido')}
   else if(a==='certshare'){const cv=$('#cert');if(!cv)return;const c=certData();try{cv.toBlob(async bl=>{if(!bl){toast('No se pudo generar la imagen');return}const f=new File([bl],'certificado-lector-premium.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text:certMsg(c)})}catch(_){}}else{window.open('https://wa.me/?text='+encodeURIComponent(certMsg(c)),'_blank','noopener');toast('Descarga la imagen y adjúntala')}},'image/png')}catch(_){toast('Haz una captura de pantalla')}}
-  else if(a==='vidplay'){const v=VIDS.find(x=>x.id===b.dataset.id),bx=$('#vb-'+b.dataset.id);if(v&&bx)bx.innerHTML='<iframe src="https://drive.google.com/file/d/'+v.f+'/preview" title="'+esc(v.t)+'" allow="autoplay; fullscreen" allowfullscreen loading="lazy"></iframe>'}
+  else if(a==='vidplay'){const v=VIDS.find(x=>x.id===b.dataset.id),bx=$('#vb-'+b.dataset.id);if(v&&bx)playVid(v,bx)}
   else if(a==='vidchk'){const id=b.dataset.id;S.vid=S.vid||[];const k=S.vid.indexOf(id);if(k<0)S.vid.push(id);else S.vid.splice(k,1);save();const y=window.scrollY;render();window.scrollTo(0,y)}
   else if(a==='remind'){try{const h=+($('#rhour')||{}).value||20,bl=new Blob([icsRemind(h)],{type:'text/calendar'}),u=URL.createObjectURL(bl),l=document.createElement('a');l.href=u;l.download='recordatorio-lector-premium.ics';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Abre el archivo para guardarlo en tu calendario')}catch(_){toast('No se pudo crear el recordatorio')}}
   else if(a==='certdl'){const cv=$('#cert');if(!cv)return;try{cv.toBlob(bl=>{if(!bl){toast('No se pudo generar la imagen');return}const u=URL.createObjectURL(bl),l=document.createElement('a');l.href=u;l.download='certificado-lector-premium.png';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1500);toast('Descargando…')},'image/png')}catch(_){toast('Haz una captura de pantalla')}}
